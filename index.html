@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Login / Sign Up + JS Quiz</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Inter", system-ui, Arial; }
+    body {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh;
+      background: linear-gradient(135deg,#74b9ff,#a29bfe);
+      transition: background 1s;
+    }
+
+    /* Container & forms */
+    .container {
+      width: 900px; max-width: 95vw;
+      height: 520px; max-height: 95vh;
+      background: #fff; border-radius: 14px; overflow: hidden;
+      box-shadow: 0 20px 50px rgba(18, 38, 63, .12);
+      position: relative; display: flex; transition: .8s;
+    }
+
+    .form-box { width:50%; padding: 56px 44px; transition: .6s; }
+    .form-box h2 { font-size: 28px; margin-bottom: 18px; color: #222; }
+    .input-box { position: relative; margin: 18px 0; }
+    .input-box input {
+      width:100%; padding:12px; border: none; border-bottom:2px solid #e6e9ee;
+      outline:none; font-size:15px; transition:.2s;
+    }
+    .input-box label {
+      position:absolute; left:12px; top:12px; color:#9aa3b2; font-size:13px; pointer-events:none;
+      transition:.18s;
+    }
+    .input-box input:focus { border-bottom-color:#4a90e2; }
+    .input-box input:focus + label,
+    .input-box input:valid + label { top:-10px; font-size:12px; color:#4a90e2; }
+
+    button { display:inline-block; padding:11px 18px; border-radius:10px; border:none; cursor:pointer;
+      background:#4a90e2; color:#fff; font-weight:600; transition:.18s; }
+    button:hover { transform: translateY(-3px); }
+
+    .panel {
+      position:absolute; right:0; top:0; width:50%; height:100%;
+      background: linear-gradient(135deg,#4a90e2,#6c5ce7); color:#fff;
+      display:flex; align-items:center; justify-content:center; flex-direction:column; padding:40px;
+      text-align:center; transition:.8s;
+    }
+    .panel h3 { font-size:22px; margin-bottom:8px; }
+    .panel p { opacity:.95; margin-bottom:18px; }
+
+    /* Signup left slide / signup box overlay */
+    .signup-box {
+      position:absolute; top:0; right:-50%; width:50%; height:100%; background:#fff; padding:56px 44px;
+      transition:.8s; overflow:auto;
+    }
+    .container.active .signup-box { right:0; }
+    .container.active .login-box { transform: translateX(-100%); }
+    .container.active .panel { right:50%; background: linear-gradient(135deg,#6c5ce7,#4a90e2); }
+
+    /* QUIZ overlay */
+    .quiz-overlay {
+      position: absolute; inset: 0; background: rgba(7,11,24,0.6);
+      display: none; align-items:center; justify-content:center; padding: 28px;
+    }
+    .quiz {
+      background:#fff; width:820px; max-width:96vw; border-radius:12px; padding:28px;
+      box-shadow:0 12px 40px rgba(2,6,23,.25); max-height:92vh; overflow:auto;
+      transform: translateY(12px); transition: all .28s ease;
+    }
+    .quiz-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+    .quiz-title { font-size:18px; font-weight:700; color:#111; }
+    .progress { font-size:13px; color:#5b6b7a; }
+
+    .question { margin:18px 0 8px; font-size:18px; color:#222; }
+    .options { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+    .option {
+      border:1px solid #e6e9ee; padding:12px 14px; border-radius:10px; cursor:pointer;
+      display:flex; align-items:center; gap:12px; transition:.16s; background:#fff;
+    }
+    .option:hover { transform: translateY(-3px); box-shadow: 0 8px 22px rgba(16,24,40,.06); }
+    .option.selected { border-color:#4a90e2; background:linear-gradient(180deg,#f7fbff,#fff); }
+
+    .quiz-footer { display:flex; justify-content:space-between; align-items:center; margin-top:18px; gap:10px; }
+    .btn-ghost { background:transparent; color:#4a90e2; border:1px solid #e6e9ee; padding:10px 14px; border-radius:8px; }
+
+    /* results */
+    .results { text-align:center; padding:18px 10px; }
+    .score { font-size:44px; font-weight:800; color:#222; }
+    .stars { margin-top:8px; display:flex; gap:6px; justify-content:center; align-items:center; }
+    .star {
+      width:28px;height:28px;border-radius:6px;display:inline-grid;place-items:center;background:#eee;color:#bbb;font-weight:700;
+    }
+    .star.on { background:#ffd166;color:#5a3d00; box-shadow: 0 6px 18px rgba(255,177,60,.18); transform: translateY(-3px); }
+
+    /* small screens */
+    @media (max-width:720px){
+      .form-box, .panel { width:100%; position:static; }
+      .panel { display:none; }
+      .container { flex-direction:column; height:auto; }
+      .signup-box { position:static; right:auto; width:100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="app">
+    <!-- LOGIN -->
+    <div class="form-box login-box">
+      <form id="login-form">
+        <h2>Login</h2>
+        <div class="input-box">
+          <input id="login-email" type="email" required />
+          <label>Email</label>
+        </div>
+        <div class="input-box">
+          <input id="login-password" type="password" required />
+          <label>Password</label>
+        </div>
+        <button type="submit">Login</button>
+        <p style="margin-top:12px; color:#556; font-size:13px;">
+          Don’t have an account? <a href="#" onclick="toggleForm()">Sign Up</a>
+        </p>
+      </form>
+    </div>
+
+    <!-- SIGNUP (overlay) -->
+    <div class="signup-box">
+      <form id="signup-form">
+        <h2>Create account</h2>
+        <div class="input-box">
+          <input id="signup-username" type="text" required />
+          <label>Username</label>
+        </div>
+        <div class="input-box">
+          <input id="signup-email" type="email" required />
+          <label>Email</label>
+        </div>
+        <div class="input-box">
+          <input id="signup-password" type="password" required />
+          <label>Password</label>
+        </div>
+        <button type="submit">Sign Up & Start Quiz</button>
+
+        <p style="margin-top:12px; color:#556; font-size:13px;">
+          Already have an account? <a href="#" onclick="toggleForm()">Login</a>
+        </p>
+      </form>
+    </div>
+
+    <!-- PANEL -->
+    <div class="panel">
+      <h3>Welcome!</h3>
+      <p>Log in or create an account to start a short JavaScript quiz (10 questions).</p>
+      <button onclick="toggleForm()">Switch</button>
+    </div>
+
+    <!-- QUIZ OVERLAY -->
+    <div class="quiz-overlay" id="quizOverlay" aria-hidden="true">
+      <div class="quiz" role="dialog" aria-modal="true" id="quizBox">
+        <div id="quizContent">
+          <!-- dynamically filled -->
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /* -------------------
+       Quiz data (10 questions)
+       ------------------- */
+    const QUESTIONS = [
+      { q: "Which keyword declares a block-scoped variable in modern JS?", choices: ["var","let","function","static"], a:1 },
+      { q: "What method converts a JSON string to an object?", choices: ["JSON.toObject()", "JSON.parse()", "JSON.convert()", "JSON.stringify()"], a:1 },
+      { q: "Which is a correct arrow function syntax?", choices: ["() => {}", "function => {}", "-> {}", "=> function() {}"], a:0 },
+      { q: "What will 'typeof null' return?", choices: ["'null'","'object'","'undefined'","'number'"], a:1 },
+      { q: "What does DOM stand for?", choices: ["Document Object Model","Data Oriented Model","Document Oriented Map","Direct Object Mapping"], a:0 },
+      { q: "How do you add an element to the end of an array?", choices: [".push()", ".pop()", ".shift()", ".unshift()"], a:0 },
+      { q: "What is event delegation?", choices: ["Attaching many listeners","Attaching a listener to parent to handle children","Preventing default events","Delegating to other functions"], a:1 },
+      { q: "Which returns a Promise that resolves after a delay?", choices: ["setDelay()", "delay()", "new Promise(res => setTimeout(res, ms))", "sleep()"], a:2 },
+      { q: "Which array method returns a new array with values that pass a test?", choices: [".map()", ".filter()", ".reduce()", ".forEach()"], a:1 },
+      { q: "What does '===' check for?", choices: ["value only", "type only", "value and type", "neither"], a:2 }
+    ];
+
+    /* -------------------
+       UI helpers and state
+       ------------------- */
+    const app = document.getElementById('app');
+    const overlay = document.getElementById('quizOverlay');
+    const quizContent = document.getElementById('quizContent');
+
+    let state = {
+      currentIndex: 0,
+      answers: Array(QUESTIONS.length).fill(null),
+      startedAt: null,
+      finishedAt: null,
+      username: null
+    };
+
+    const showOverlay = (show=true) => {
+      overlay.style.display = show ? 'flex' : 'none';
+      overlay.setAttribute('aria-hidden', !show);
+    };
+
+    function renderQuestion() {
+      const i = state.currentIndex;
+      const item = QUESTIONS[i];
+      const selected = state.answers[i];
+      quizContent.innerHTML = `
+        <div class="quiz-header">
+          <div class="quiz-title">JavaScript quiz — question ${i+1} of ${QUESTIONS.length}</div>
+          <div class="progress">${Math.round(((i)/QUESTIONS.length)*100)}% complete</div>
+        </div>
+        <div class="question">${escapeHtml(item.q)}</div>
+        <div class="options">
+          ${item.choices.map((c, idx) => `
+            <div class="option ${selected===idx ? 'selected' : ''}" data-index="${idx}">
+              <div style="width:18px; text-align:center; font-weight:700;">${idx+1}</div>
+              <div>${escapeHtml(c)}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="quiz-footer">
+          <div>
+            <button class="btn-ghost" id="prevBtn" ${i===0?'disabled':''}>Previous</button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-ghost" id="downloadBtn">Download Results</button>
+            <button id="nextBtn">${i === QUESTIONS.length-1 ? 'Finish' : 'Next'}</button>
+          </div>
+        </div>
+      `;
+
+      // attach option handlers
+      document.querySelectorAll('.option').forEach(el=>{
+        el.addEventListener('click', () => {
+          const idx = Number(el.dataset.index);
+          state.answers[i] = idx;
+          // visually update
+          document.querySelectorAll('.option').forEach(o=>o.classList.remove('selected'));
+          el.classList.add('selected');
+        });
+      });
+
+      // prev/next/download
+      document.getElementById('prevBtn').addEventListener('click', () => {
+        if (state.currentIndex > 0) { state.currentIndex--; renderQuestion(); }
+      });
+      document.getElementById('nextBtn').addEventListener('click', () => {
+        // if last question -> finish
+        if (state.currentIndex === QUESTIONS.length - 1) { finishQuiz(); return; }
+        state.currentIndex++;
+        renderQuestion();
+      });
+      document.getElementById('downloadBtn').addEventListener('click', downloadResults);
+    }
+
+    function finishQuiz() {
+      state.finishedAt = new Date().toISOString();
+      const score = calculateScore();
+      quizContent.innerHTML = `
+        <div class="results">
+          <div style="display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:6px;">
+            <div style="text-align:left;">
+              <div style="font-size:15px;color:#5b6b7a;">${escapeHtml(state.username || 'Guest')}</div>
+              <div style="font-size:13px;color:#9aa3b2;">Completed in ${timeTaken()}</div>
+            </div>
+            <div style="width:6px;height:56px;background:#f2f4f7;border-radius:6px;"></div>
+            <div>
+              <div style="font-size:13px;color:#9aa3b2;">Score</div>
+              <div class="score">${score} / ${QUESTIONS.length}</div>
+            </div>
+          </div>
+
+          <div class="stars">
+            ${Array.from({length:QUESTIONS.length}).map((_,i)=>`
+              <div class="star ${i < score ? 'on':''}">${i < score ? '★' : '☆'}</div>
+            `).join('')}
+          </div>
+
+          <div style="margin-top:16px; display:flex; gap:10px; justify-content:center; align-items:center;">
+            <button id="retryBtn" class="btn-ghost">Retry</button>
+            <button id="downloadFinal">Download Results</button>
+            <button id="closeBtn" class="btn-ghost">Close Quiz</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('retryBtn').addEventListener('click', ()=> {
+        state.currentIndex = 0; state.answers = Array(QUESTIONS.length).fill(null); state.startedAt = new Date().toISOString();
+        renderQuestion();
+      });
+      document.getElementById('closeBtn').addEventListener('click', ()=> showOverlay(false));
+      document.getElementById('downloadFinal').addEventListener('click', downloadResults);
+    }
+
+    function calculateScore() {
+      let s=0;
+      QUESTIONS.forEach((q,i) => { if (state.answers[i] === q.a) s++; });
+      return s;
+    }
+
+    function timeTaken(){
+      if(!state.startedAt) return '—';
+      const start = new Date(state.startedAt);
+      const end = state.finishedAt ? new Date(state.finishedAt) : new Date();
+      let secs = Math.round((end - start)/1000);
+      const mm = Math.floor(secs/60); secs = secs%60;
+      return mm ? `${mm}m ${secs}s` : `${secs}s`;
+    }
+
+    function downloadResults(){
+      const payload = {
+        username: state.username || null,
+        startedAt: state.startedAt,
+        finishedAt: state.finishedAt || new Date().toISOString(),
+        answers: state.answers,
+        questionsCount: QUESTIONS.length,
+        score: calculateScore()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(state.username||'guest')}_quiz_result.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    /* -------------------
+       Helpers & form wiring
+       ------------------- */
+    function toggleForm(){
+      document.querySelector('.container').classList.toggle('active');
+    }
+
+    document.getElementById('login-form').addEventListener('submit', (e)=>{
+      e.preventDefault(); alert('Login pressed — demo only.');
+    });
+
+    document.getElementById('signup-form').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      // capture username and open quiz
+      const uname = document.getElementById('signup-username').value.trim();
+      state.username = uname || 'Guest';
+      state.startedAt = new Date().toISOString();
+      state.currentIndex = 0;
+      state.answers = Array(QUESTIONS.length).fill(null);
+      state.finishedAt = null;
+      // show quiz overlay and render first question
+      showOverlay(true);
+      renderQuestion();
+      // subtle BG change
+      document.body.style.background = 'linear-gradient(135deg,#6c5ce7,#81ecec)';
+      // optionally close signup overlay
+      document.querySelector('.container').classList.remove('active');
+    });
+
+    // simple escape
+    function escapeHtml(str){ return String(str).replace(/[&<>"]/g, s=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[s])); }
+
+    // close overlay when clicking outside quiz
+    overlay.addEventListener('click', (e)=> {
+      if (e.target === overlay) {
+        // if quiz started and not finished, confirm
+        if (!state.finishedAt && state.answers.some(a=>a!==null)) {
+          if (!confirm('You have started the quiz. Close anyway?')) return;
+        }
+        showOverlay(false);
+      }
+    });
+
+    // keyboard accessibility: Esc to close
+    window.addEventListener('keydown', (e)=> {
+      if (e.key === 'Escape' && overlay.style.display === 'flex') showOverlay(false);
+    });
+
+  </script>
+</body>
+</html>
